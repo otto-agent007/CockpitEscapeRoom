@@ -34,3 +34,10 @@ Client, private handler and presentation implemented. The focused checks in TEST
 
 ### PR #148 authentication review
 The CodeQL job succeeded but its review still flagged a fast password hash. Compare the live Basic credentials directly with timingSafeEqual after checking byte lengths. The regression test reproduced a 503 for malformed non-string authorization before the fix. All five Node tests, the focused client test and privacy guard now pass. Check the latest review threads as well as the workflow status before deployment.
+
+### PR #148 review fixes, 2026-12-25
+- Storage now accepts BLOB_STORE_ID (Vercel's default OIDC connection) as well as BLOB_READ_WRITE_TOKEN. Requiring only the token returned 503 on a default connection.
+- Owner approved removing the 90-second save and the 30-day blob expiry to reduce Blob operations. Old rows are hidden from the report and removed on the next write; an inactive file no longer deletes itself.
+- The DC-9 `intro` stage is reported as Route briefing, not merged into Cinematic.
+- The server tests moved to tools/flight-log/flight-log.test.mjs so `npm test` and CI run them. New regression tests failed before the fixes.
+- CLAUDE.md records the exception. Storage-backed production verification is still pending.

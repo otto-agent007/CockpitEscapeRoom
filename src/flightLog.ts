@@ -70,8 +70,9 @@ export function loadingFailed() {
   if (!run) enter('entry')
   if (run) { run.stages[run.last]!.errors++; schedule() }
 }
-function stageOf(s: GameState) {
-  if (s.phase === 'dc9') return s.dc9.stage
+export function stageOf(s: GameState) {
+  // The DC-9 stage 'intro' follows the home log; 'intro' in a report means the cinematic.
+  if (s.phase === 'dc9') return s.dc9.stage === 'intro' ? 'routeBriefing' : s.dc9.stage
   if (s.phase === 'airbus') return s.completedPuzzles.includes('airbus') ? 'qualified' : 'a320_' + s.airbusSimulator.location
   return s.phase
 }
@@ -107,12 +108,14 @@ export function listenForPauses() {
     elapsed()
     if (document.hidden) flush()
   }
-  const timer = window.setInterval(() => { if (run && !document.hidden) flush() }, 90000)
+  // Hiding the page already saved; only save here if that event was missed or a change is waiting.
+  function leave() {
+    if (visible || pending) flush()
+  }
   document.addEventListener('visibilitychange', visibility)
-  window.addEventListener('pagehide', flush)
+  window.addEventListener('pagehide', leave)
   return () => {
-    clearInterval(timer)
     document.removeEventListener('visibilitychange', visibility)
-    window.removeEventListener('pagehide', flush)
+    window.removeEventListener('pagehide', leave)
   }
 }

@@ -1,5 +1,9 @@
 # Test report
 
+## 2026-12-25 — Flight log review fixes (PR #148)
+
+Five new or tightened regression checks failed on a6dcf492 and pass after the fixes: default Blob connection (BLOB_STORE_ID) accepted, no blob TTL, no timed saves with a single save on leaving, and every game stage accepted by the server with the DC-9 `intro` stage separate from the cinematic. The server tests now run in `npm test`. Full ESLint, typecheck, 1,119 unit tests and the privacy guard passed locally. Not verified: saving to a real private Blob store, which only runs in production.
+
 ## 2026-12-24 — Optional flight log
 
 Focused checks passed on a source subset from 0089364. Vitest client privacy test, four Node handler checks, focused strict TypeScript, ESLint on changed TS/TSX, and privacy guard passed. Chromium with synthetic data showed no page overflow at 375, 768 and 1440 CSS px. A local HTTP receiver verified the browser sends a same-origin POST after opt-in. No real player events submitted. Full game CI and hosted private Blob verification remain separate. See plans/flight-log.md.

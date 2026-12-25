@@ -39,3 +39,31 @@ test('sharing is optional and never includes answers, text or a saved game', asy
   vi.advanceTimersByTime(2000)
   expect(send).toHaveBeenCalledTimes(1)
 })
+
+test('an idle stage sends nothing more, and leaving the page saves once', async () => {
+  vi.useFakeTimers()
+  const send = vi.fn().mockResolvedValue({})
+  const page = Object.assign(new EventTarget(), { hidden: false })
+  const win = new EventTarget()
+  vi.stubGlobal('fetch', send)
+  vi.stubGlobal('location', { hostname: 'captainskey.vercel.app' })
+  vi.stubGlobal('document', page)
+  vi.stubGlobal('window', Object.assign(win, {
+    setTimeout: globalThis.setTimeout, setInterval: globalThis.setInterval,
+  }))
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  vi.stubGlobal('localStorage', { getItem: () => 'yes', setItem: vi.fn() })
+  const log = await import('./flightLog')
+  const stop = log.listenForPauses()
+  log.introStarted()
+  vi.advanceTimersByTime(2000)
+  expect(send).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(10 * 60_000)
+  expect(send).toHaveBeenCalledTimes(1)
+  page.hidden = true
+  page.dispatchEvent(new Event('visibilitychange'))
+  win.dispatchEvent(new Event('pagehide'))
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(send.mock.calls[1]![1].body).stages.intro.seconds).toBeGreaterThanOrEqual(600)
+  stop()
+})

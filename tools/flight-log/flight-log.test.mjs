@@ -1,6 +1,8 @@
-import { test } from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { valid, handler, save, report } from '../../server/flight-log.mjs'
+import { stageOf } from '../../src/flightLog.ts'
+import { createInitialState } from '../../src/game/state.ts'
 import { randomUUID } from 'node:crypto'
 
 const counters = { seconds: 20, retries: 1, hints: 0, errors: 0 }
@@ -20,6 +22,7 @@ function fake() {
     },
     async put(path,data,options) {
       assert.equal(options.access,'private')
+      assert.equal(options.ttlDays, undefined, 'a TTL doubles the billed operations of every write')
       if (version && options.ifMatch !== String(version)) throw new this.BlobPreconditionFailedError()
       this.rows=JSON.parse(data)
       version++
@@ -77,4 +80,23 @@ test('resume into reward never inflates fresh completion rate',()=>{
   const html=report([fresh,{...fresh,resumed:true,stages:{reward:counters}}])
   assert.match(html,/0 of 1 new starts/)
   assert.match(report([]),/No shared sessions/)
+})
+
+test('accepts either Blob credential and stays off without one',async()=>{
+  const { BLOB_READ_WRITE_TOKEN, ...base } = env
+  assert.equal((await request('POST',{},{...base,BLOB_STORE_ID:'store_test'})).code,204)
+  assert.equal((await request('POST',{},{...base,BLOB_READ_WRITE_TOKEN})).code,204)
+  assert.equal((await request('POST',{},base)).code,503)
+})
+test('every game stage is accepted by the server and none is reported as the cinematic',()=>{
+  const state = createInitialState()
+  const dc9 = ['controlCheck','instrumentScan','memphisDeparture','homeOperations','intro','routeRecord',
+    'shutdown','qualification','keyReveal','complete'].map(stage => ({...state, phase:'dc9', dc9:{...state.dc9, stage}}))
+  const airbus = ['qualification','hub','stormLine','engineOut'].map(location =>
+    ({...state, phase:'airbus', airbusSimulator:{...state.airbusSimulator, location}}))
+  const names = [...dc9, ...airbus, ...['locker','reward','mars'].map(phase => ({...state, phase})),
+    {...state, phase:'airbus', completedPuzzles:['airbus']}].map(stageOf)
+  assert.equal(new Set(names).size, names.length)
+  assert.ok(!names.includes('intro'))
+  for (const last of names) assert.ok(valid({...fresh, last, stages:{[last]:counters}}), last)
 })

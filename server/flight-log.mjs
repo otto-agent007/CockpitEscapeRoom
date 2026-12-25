@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto'
 const stages = {
   entry: 'Entry', intro: 'Cinematic', start: 'Press Start', controlCheck: 'DC-9 controls',
   instrumentScan: 'Instrument scan', memphisDeparture: 'Memphis departure',
-  homeOperations: 'Home log', routeRecord: 'Route record', shutdown: 'Shutdown',
+  homeOperations: 'Home log', routeBriefing: 'Route briefing', routeRecord: 'Route record', shutdown: 'Shutdown',
   qualification: 'ATP check', keyReveal: 'Key reveal', complete: 'DC-9 complete',
   locker: 'Locker', a320_qualification: 'A320 controls', a320_hub: 'Scenario hub',
   a320_stormLine: 'Storm Line', a320_engineOut: 'Engine-Out', qualified: 'A320 complete',
@@ -40,7 +40,7 @@ export async function save(store, snapshot) {
     const data = [{...snapshot, at:Date.now()}, ...rows.filter(r => r !== old)].slice(0,500)
     try {
       await store.put(file, JSON.stringify(data), {
-        access:'private', addRandomSuffix:false, ttlDays:30,
+        access:'private', addRandomSuffix:false,
         ...(etag ? {allowOverwrite:true, ifMatch:etag} : {allowOverwrite:false}),
       })
       return
@@ -67,7 +67,9 @@ export function handler(store, env) {
     res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
     const end = status => res.status(status).end()
     const key = env.FLIGHT_LOG_PASSWORD
-    if (env.VERCEL_ENV !== 'production' || !env.BLOB_READ_WRITE_TOKEN || !key || key.length < 24) return end(503)
+    // Vercel connects a store with BLOB_STORE_ID and OIDC by default; the static token is opt-in.
+    const storage = env.BLOB_STORE_ID || env.BLOB_READ_WRITE_TOKEN
+    if (env.VERCEL_ENV !== 'production' || !storage || !key || key.length < 24) return end(503)
     try {
       if (req.method === 'GET') {
         if (!authorized(req.headers.authorization, key)) {
