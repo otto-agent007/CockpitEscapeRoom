@@ -1,5 +1,9 @@
 # Test report
 
+## 2026-12-24 — Optional flight log
+
+Focused checks passed on a source subset from 0089364. Vitest client privacy test, four Node handler checks, focused strict TypeScript, ESLint on changed TS/TSX, and privacy guard passed. Chromium with synthetic data showed no page overflow at 375, 768 and 1440 CSS px. A local HTTP receiver verified the browser sends a same-origin POST after opt-in. No real player events submitted. Full game CI and hosted private Blob verification remain separate. See plans/flight-log.md.
+
 ## 2026-11-11 — Arcade sound on iPhone, Restart round under Menu, smaller intro audio box
 
 - **Owner (iPhone):** move the Restart round button under the Menu button; the sound in the fighting arcade is not working; the intro's sound/audio box at the bottom should be smaller, especially in landscape.

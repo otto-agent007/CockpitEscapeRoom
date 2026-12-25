@@ -31,4 +31,15 @@ Every pull request should receive a preview deployment. Use that URL for owner v
 
 ## Environment variables
 
-The game currently needs none. Do not add analytics or external APIs by default. `BLENDER_BIN` is a local development variable and must not be configured in Vercel.
+Gameplay requires no secrets. Only the optional, owner-approved flight log uses server credentials. `BLENDER_BIN` is a local development variable and must not be configured in Vercel.
+
+### Optional private flight log
+
+1. Connect a **private** Vercel Blob store to this project's production environment only. Use the default BLOB_READ_WRITE_TOKEN binding. Never expose either secret via a VITE_ variable.
+2. Set FLIGHT_LOG_PASSWORD in production to a unique random password of at least 24 ASCII characters from a password manager. Save it there. Redeploy after configuring the bindings.
+3. Confirm an unauthenticated GET to /api/flight-log returns 401, then open it with HTTP Basic username captain and that password. A 503 indicates missing configuration, preview, or unavailable storage. Only sign in on a trusted device and close the private browser session to sign out.
+4. On captainskey.vercel.app, opt in on the entry screen, start a game and refresh the report. Uncheck on the next entry screen to stop future reporting. Clearing the preference captain:share-play-stats also disables future reporting after reload. Do not clear game saves. GPC and Do Not Track suppress collection.
+
+The server only accepts an allowlist of fields from the two production game origins. Each page run uses a fresh random ID. The private file captain/v1.json retains up to 500 snapshots, drops rows older than 30 days on writes, and expires after 30 days of inactivity plus provider cleanup time. No save, answer, IP, device ID or raw user-agent field is included. Hosting infrastructure still processes request metadata. Sessions are not unique people. A resumed save is counted separately and does not establish a repeat visitor.
+
+This is a low-volume family game. Reports are untrusted and same-origin checks do not prevent fabricated requests by non-browser clients. Monitor function and Blob usage, apply platform rate limits before wider distribution, and rotate the password and redeploy if exposed. To disable collection remove FLIGHT_LOG_PASSWORD and redeploy. Check with node --test tools/flight-log/check.mjs and npm test -- src/flightLog.test.ts.
