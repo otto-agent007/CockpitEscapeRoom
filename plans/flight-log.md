@@ -31,3 +31,6 @@ Provision a private store and production password before collecting data.
 
 ### Validation notes
 Client, private handler and presentation implemented. The focused checks in TEST_REPORT.md passed. An initial browser package disabled web security by default and omitted Origin. Retested with that flag removed against a real local receiver, confirming Origin and same-origin metadata. No server validation was relaxed. Full game checks require the complete checkout in CI. The storage-backed production smoke is pending.
+
+### PR #148 authentication review
+The CodeQL job succeeded but its review still flagged a fast password hash. Compare the live Basic credentials directly with timingSafeEqual after checking byte lengths. The regression test reproduced a 503 for malformed non-string authorization before the fix. All five Node tests, the focused client test and privacy guard now pass. Check the latest review threads as well as the workflow status before deployment.

@@ -27,7 +27,7 @@ function fake() {
   }
 }
 async function request(method, overrides={}, config=env, store=fake(), body=fresh) {
-  const response = {setHeader(){}, status(code){this.code=code;return this}, end(data){this.data=data}}
+  const response = {headers:{}, setHeader(k,v){this.headers[k]=v}, status(code){this.code=code;return this}, end(data){this.data=data}}
   await handler(store,config)({method,headers:{...headers,...overrides},body},response)
   return response
 }
@@ -36,6 +36,21 @@ test('rejects free text, unrecognized fields, unknown stages and invalid numbers
   for(const change of [{answer:'private'}, {id:'name'}, {last:'constructor'}, {seq:-1},
     {stages:{intro:{...counters,answer:'private'}}}, {stages:{intro:{...counters,hints:Infinity}}}])
     assert.ok(!valid({...fresh,...change}))
+})
+test('invalid authorization always challenges before reading private storage', async () => {
+  let reads = 0
+  const store = { async get() { reads++; return null } }
+  const wrong = 'Basic ' + Buffer.from('captain:' + randomUUID()).toString('base64')
+  for (const authorization of [undefined, '', 'Bearer test', wrong, auth.slice(0, -1),
+    auth + 'A', auth.slice(0, -1) + 'é', [auth]]) {
+    const result = await request('GET', {authorization}, env, store)
+    assert.equal(result.code, 401)
+    assert.equal(result.headers['WWW-Authenticate'], 'Basic realm="Flight log"')
+    assert.equal(result.data, undefined)
+  }
+  assert.equal(reads, 0)
+  assert.equal((await request('GET', {authorization:auth}, env, store)).code, 200)
+  assert.equal(reads, 1)
 })
 test('production only, private reads and same-origin writes',async()=>{
   const store=fake()

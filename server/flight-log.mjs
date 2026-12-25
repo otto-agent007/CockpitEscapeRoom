@@ -1,4 +1,4 @@
-import { timingSafeEqual, createHash } from 'node:crypto'
+import { timingSafeEqual } from 'node:crypto'
 
 const stages = {
   entry: 'Entry', intro: 'Cinematic', start: 'Press Start', controlCheck: 'DC-9 controls',
@@ -50,7 +50,15 @@ export async function save(store, snapshot) {
     }
   }
 }
-const digest = s => createHash('sha256').update(s).digest()
+
+// Compare the live Basic header directly. No password digest is stored.
+function authorized(header, key) {
+  if (typeof header !== 'string') return false
+  const expected = Buffer.from('Basic ' + Buffer.from('captain:' + key).toString('base64'))
+  const supplied = Buffer.from(header)
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected)
+}
+
 export function handler(store, env) {
   return async (req,res) => {
     res.setHeader('Cache-Control','private, no-store')
@@ -62,8 +70,7 @@ export function handler(store, env) {
     if (env.VERCEL_ENV !== 'production' || !env.BLOB_READ_WRITE_TOKEN || !key || key.length < 24) return end(503)
     try {
       if (req.method === 'GET') {
-        const auth = 'Basic ' + Buffer.from('captain:' + key).toString('base64')
-        if (!timingSafeEqual(digest(auth),digest(req.headers.authorization || ''))) {
+        if (!authorized(req.headers.authorization, key)) {
           res.setHeader('WWW-Authenticate','Basic realm="Flight log"')
           return end(401)
         }
