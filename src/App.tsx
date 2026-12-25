@@ -25,6 +25,7 @@ import { blessMediaForSound } from './game/mediaUnlock'
 import { inPageFullscreen, pageFullscreenAvailable, requestPageFullscreen, runningFromHomeScreen, togglePageFullscreen } from './game/pageFullscreen'
 import { HomeScreenHelp } from './components/HomeScreenHelp'
 import { useAirbusSimulator } from './game/useAirbusSimulator'
+import { listenForPauses, loadingFailed, observe } from './flightLog'
 import { useGame } from './game/useGame'
 import { loadMarsArcadeUnlock, saveMarsArcadeUnlock } from './game/marsArcadeUnlock'
 import { useMarsArcadeShortcut } from './game/useMarsArcadeShortcut'
@@ -195,6 +196,8 @@ export default function App() {
   const game = useGame()
   const [completedOnce, setCompletedOnce] = useState(() => loadMarsArcadeUnlock())
   const [arcadeOpen, setArcadeOpen] = useState(false)
+  useEffect(listenForPauses, [])
+  useEffect(() => { observe(game.state, arcadeOpen) }, [game.state, arcadeOpen])
   const [resumeTribute, setResumeTribute] = useState(false)
   const [unlockSaveRequest, setUnlockSaveRequest] = useState(0)
   const restoreGameFocus = useRef(false)
@@ -246,6 +249,9 @@ function GameApp({ game, onJourneyComplete, resumeTribute, onTributeReset, onOpe
   const [lockerLoadState, setLockerLoadState] = useState<LockerLoadState>({ status: 'idle' })
   const [dc9LoadState, setDc9LoadState] = useState<Dc9LoadState>({ status: 'idle' })
   const [dc9MemphisLoadState, setDc9MemphisLoadState] = useState<Dc9MemphisLoadState>({ status: 'idle' })
+  const failedLoad = [dc9LoadState, dc9MemphisLoadState, lockerLoadState, airbusLoadState]
+    .some(load => load.status === 'error')
+  useEffect(() => { if (failedLoad) loadingFailed() }, [failedLoad])
   const [dc9MemphisRetryToken, setDc9MemphisRetryToken] = useState(0)
   const [dc9Hotspots, setDc9Hotspots] = useState<Dc9HotspotScreenPositions>({})
   const [dc9EntryStage, setDc9EntryStage] = useState<Dc9EntryStage>('idle')
