@@ -1,3 +1,4 @@
+import { available, chooseSharing, loadingFailed, sharing } from '../flightLog'
 import { useEffect, useRef } from 'react'
 import type { IntroAssetLoadState } from '../game/introAssets'
 
@@ -9,6 +10,7 @@ interface GameEntryProps {
 
 export function GameEntry({ loadState, onBegin, onRetry }: GameEntryProps) {
   const beginRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (loadState.status === 'error') loadingFailed() }, [loadState.status])
   const ready = loadState.status === 'ready'
 
   useEffect(() => {
@@ -31,6 +33,12 @@ export function GameEntry({ loadState, onBegin, onRetry }: GameEntryProps) {
             <span aria-hidden="true">▶</span>
             Click to begin
           </button>
+          {available() && (
+            <label style={{ display: 'block', fontSize: '0.875rem', marginTop: '0.75rem', cursor: 'pointer' }}>
+              <input type="checkbox" defaultChecked={sharing()} onChange={e => chooseSharing(e.target.checked)} />
+              {' '}Share anonymous play stats on this browser (progress, time, hints and errors). Answers stay here.
+            </label>
+          )}
           {loadState.status === 'loading' && (
             <p className="game-entry__status" role="status">Preparing your flight…</p>
           )}

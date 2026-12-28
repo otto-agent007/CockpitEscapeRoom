@@ -1,3 +1,4 @@
+import { introStarted, startPressed } from '../flightLog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   beginIntroAssetLoad,
@@ -156,6 +157,7 @@ export function GameIntro({ reducedMotion, onComplete }: GameIntroProps) {
     audio.currentTime = 0
     audio.volume = volume
     audio.muted = muted
+    introStarted()
     setStarted(true)
     setAudioFailed(false)
     setHandoffProgress(null)
@@ -167,6 +169,7 @@ export function GameIntro({ reducedMotion, onComplete }: GameIntroProps) {
     const request = requestIntroHandoff(runtimeRef.current, performance.now())
     runtimeRef.current = request.state
     if (!request.accepted) return false
+    startPressed(!request.state.reachedEnd)
     syncRuntimeForRender(request.state)
     setHandoffProgress(0)
     return true

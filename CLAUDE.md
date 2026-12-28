@@ -27,7 +27,7 @@ Standard scripts are in `package.json`. The asset builds (`asset:dc9`, `asset:dc
 - Never mix Airbus A320 and DC-9-32 aircraft-specific details. The Airbus target is a separate A320-specific cockpit, not a recolored or rearranged DC-9-32.
 - Never weaken a test to make it pass, and never claim an unrun check passed.
 - Never add a production dependency without explaining it and requesting review.
-- Never add analytics, accounts, uploads, paid APIs, or tracking. Personal data stays local.
+- Never add analytics, accounts, uploads, paid APIs, or tracking. Personal data stays local. The only owner-approved exception is the opt-in, first-party flight log (`src/flightLog.ts`, `server/flight-log.mjs`): off until the player opts in, stage counters only, never answers or saves. Widening what it collects needs new owner approval.
 - Never use Blender MCP for broad rewrites of approved scenes, or for edits that bypass the asset report and validation trail.
 - Never run destructive GLB optimization until hierarchy and interaction regression tests prove it safe.
 
